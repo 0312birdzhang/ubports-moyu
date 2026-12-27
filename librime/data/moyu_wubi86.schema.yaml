@@ -1,0 +1,68 @@
+schema:
+  schema_id: moyu_wubi86
+  name: 墨羽五笔86
+  version: '2026.11.25.3'
+  author:
+    - 王永民
+    - rime-wubi contributors
+    - Moyu IME contributors
+  dependencies:
+    - moyu_wubi_pinyin
+    - moyu_wubi_extra
+
+engine:
+  processors:
+    - recognizer
+    - speller
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - matcher
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - reverse_lookup_translator
+    - table_translator
+    - table_translator@moyu_extra
+  filters:
+    - moyu_displayable
+    - uniquifier
+
+speller:
+  alphabet: abcdefghijklmnopqrstuvwxyz
+  delimiter: " '"
+  max_code_length: 4
+  auto_select: true
+
+translator:
+  dictionary: moyu_wubi86
+  user_dict: moyu_wubi86
+  enable_charset_filter: false
+  enable_completion: true
+  enable_sentence: true
+  enable_encoder: true
+  encode_commit_history: true
+  max_phrase_length: 4
+  disable_user_dict_for_patterns:
+    - '^z.*$'
+
+moyu_extra:
+  dictionary: moyu_wubi_extra
+  enable_user_dict: false
+  enable_sentence: false
+  enable_completion: true
+  initial_quality: 2
+
+reverse_lookup:
+  dictionary: moyu_wubi_pinyin
+  prefix: z
+  suffix: "'"
+  tips: 〔拼音〕
+  comment_format:
+    - xform/^/〔/
+    - xform/$/〕/
+
+recognizer:
+  patterns:
+    reverse_lookup: "^z[a-z]*'?$"

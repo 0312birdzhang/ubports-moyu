@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "moyu_english",
+  "name": "英文",
+  "type": "english",
+  "package": "ubports-moyu-data-english",
+  "version": "2026-11-11 · 927e1cf1",
+  "schemas": ["moyu_english"],
+  "dictionaries": ["en_dicts/en", "en_dicts/en_ext"]
+}

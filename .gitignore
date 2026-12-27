@@ -1,0 +1,14 @@
+.rime-build/
+build-stage/
+DEBS/
+CLICKS/
+Makefile
+*/Makefile
+*/*/Makefile
+*.o
+*.so
+*.so.*
+moc_*
+.qmake.stash
+app/ubports-moyu
+librime/backend/ubports-moyu-rime

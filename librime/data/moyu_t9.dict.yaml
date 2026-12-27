@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+name: moyu_t9
+version: '2026.12.04'
+sort: by_weight
+use_preset_vocabulary: false
+import_tables:
+  - ice_8105
+  - ice_base
+  - ice_ext
+  - ice_tencent
+  - ice_others
+  - pinyin_simp
+...
+黁	nun	1

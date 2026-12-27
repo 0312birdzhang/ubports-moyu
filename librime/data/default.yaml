@@ -1,0 +1,9 @@
+config_version: '2.0'
+
+# Installed packages register schemes through schemes/*.json. The backend
+# deploys those schemas explicitly, so a removed optional package is never
+# required by a shared schema_list. Keep this file owned by the engine only.
+schema_list: []
+
+menu:
+  page_size: 80

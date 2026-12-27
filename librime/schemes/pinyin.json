@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "moyu_pinyin",
+  "name": "拼音",
+  "type": "pinyin",
+  "package": "ubports-moyu-data-pinyin",
+  "version": "2026-11-11 · 927e1cf1",
+  "schemas": ["moyu_extra", "moyu_extra_fuzzy", "moyu_pinyin", "moyu_pinyin_fuzzy"],
+  "dictionaries": ["ice_8105", "ice_base", "ice_ext", "ice_tencent", "ice_others", "pinyin_simp", "moyu_pinyin", "moyu_extra"]
+}

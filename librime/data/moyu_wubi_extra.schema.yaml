@@ -1,0 +1,21 @@
+schema:
+  schema_id: moyu_wubi_extra
+  name: 墨羽五笔扩展词典
+  version: '1.0'
+engine:
+  processors:
+    - speller
+    - selector
+    - express_editor
+  segmentors:
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - table_translator
+speller:
+  alphabet: abcdefghijklmnopqrstuvwxy
+translator:
+  dictionary: moyu_wubi_extra
+  enable_user_dict: false
+  enable_sentence: false
+  enable_completion: true

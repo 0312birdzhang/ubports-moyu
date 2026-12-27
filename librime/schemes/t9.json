@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "moyu_t9",
+  "name": "九键拼音",
+  "type": "t9",
+  "package": "ubports-moyu-data-t9",
+  "version": "rime-ice-t9 9f5c0f55 · 墨羽方案 2026-12-04",
+  "schemas": ["moyu_t9_extra", "moyu_t9"],
+  "dictionaries": ["ice_8105", "ice_base", "ice_ext", "ice_tencent", "ice_others", "pinyin_simp", "moyu_t9", "moyu_t9_extra"]
+}

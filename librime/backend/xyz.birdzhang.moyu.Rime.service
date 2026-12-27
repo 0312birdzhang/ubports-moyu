@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=xyz.birdzhang.moyu.Rime
+Exec=/usr/bin/ubports-moyu-rime
+SystemdService=ubports-moyu-rime.service

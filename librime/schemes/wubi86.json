@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "moyu_wubi86",
+  "name": "五笔86",
+  "type": "wubi",
+  "package": "ubports-moyu-data-wubi86",
+  "version": "rime-wubi 152a0d3f · 墨羽方案 2026-11-25",
+  "schemas": ["moyu_wubi_extra", "moyu_wubi_pinyin", "moyu_wubi86"],
+  "dictionaries": ["moyu_wubi86", "moyu_wubi_extra"]
+}

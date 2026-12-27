@@ -1,0 +1,6 @@
+module xyz.birdzhang.moyu.ime
+plugin xyz.birdzhang.moyu.ime
+MoyuLayout 1.0 MoyuLayout.js
+MoyuEmoji 1.0 MoyuEmoji.js
+MoyuPhrases 1.0 MoyuPhrases.js
+MoyuSymbols 1.0 MoyuSymbols.js

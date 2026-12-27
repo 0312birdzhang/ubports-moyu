@@ -1,0 +1,18 @@
+schema:
+  schema_id: moyu_wubi_pinyin
+  name: 五笔拼音反查数据
+  version: '1.0'
+engine:
+  processors:
+    - speller
+    - express_editor
+  segmentors:
+    - abc_segmentor
+  translators:
+    - script_translator
+speller:
+  alphabet: abcdefghijklmnopqrstuvwxyz
+  delimiter: " '"
+translator:
+  dictionary: moyu_wubi_pinyin
+  enable_user_dict: false

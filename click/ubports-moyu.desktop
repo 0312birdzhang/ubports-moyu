@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=墨羽输入法
+Name[en]=Moyu IME
+Comment=Ubuntu Touch Rime 输入法设置与词典管理
+Exec=./run.sh
+Icon=ubports-moyu.png
+Terminal=false
+Type=Application
+Categories=Utility;Settings;
+X-Ubuntu-Touch=true
+X-Lomiri-Touch=true

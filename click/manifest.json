@@ -1,0 +1,15 @@
+{
+    "name": "ubports-moyu.birdzhang",
+    "description": "墨羽输入法 Ubuntu Touch 版（基于 Rime 引擎与雾凇词库）",
+    "architecture": "arm64",
+    "title": "墨羽输入法",
+    "hooks": {
+        "ubports-moyu": {
+            "apparmor": "ubports-moyu.apparmor",
+            "desktop": "ubports-moyu.desktop"
+        }
+    },
+    "version": "0.1.2",
+    "maintainer": "Moyu IME Porters <moyu@ubports.local>",
+    "framework": "ubuntu-touch-24.04-2.x"
+}
