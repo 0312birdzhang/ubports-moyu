@@ -9,7 +9,7 @@
             "desktop": "ubports-moyu.desktop"
         }
     },
-    "version": "0.1.2",
+    "version": "0.2.4",
     "maintainer": "Moyu IME Porters <moyu@ubports.local>",
     "framework": "ubuntu-touch-24.04-2.x"
 }

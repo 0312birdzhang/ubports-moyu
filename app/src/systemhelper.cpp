@@ -4,9 +4,18 @@
 #include <QDir>
 #include <QFile>
 #include <QProcess>
-#include <QSettings>
 #include <QStandardPaths>
 #include <QTextStream>
+
+namespace {
+QString runCapture(const QString &program, const QStringList &args)
+{
+    QProcess p;
+    p.start(program, args);
+    p.waitForFinished(5000);
+    return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+}
+}
 
 MoyuSystemHelper::MoyuSystemHelper(QObject *parent)
     : QObject(parent)
@@ -15,73 +24,130 @@ MoyuSystemHelper::MoyuSystemHelper(QObject *parent)
 
 QString MoyuSystemHelper::maliitConfPath() const
 {
-    const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    const QString dir = base + QStringLiteral("/maliit.org");
-    QDir().mkpath(dir);
-    return dir + QStringLiteral("/server.conf");
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+           + QStringLiteral("/maliit.org/server.conf");
 }
 
 bool MoyuSystemHelper::moyuActive() const
 {
-    QSettings settings(maliitConfPath(), QSettings::IniFormat);
-    settings.beginGroup(QStringLiteral("maliit"));
-    const QString active = settings.value(QStringLiteral("onscreen/active")).toString();
-    settings.endGroup();
-    return active.contains(QStringLiteral("libubports-moyu-plugin.so"));
+    const QString enabled = runCapture(QStringLiteral("gsettings"),
+                                       {QStringLiteral("get"),
+                                        QStringLiteral("com.lomiri.keyboard.maliit"),
+                                        QStringLiteral("enabled-languages")});
+    return enabled.contains(QStringLiteral("'zh-moyu'"));
 }
 
-bool MoyuSystemHelper::setActiveMaliitPlugin(const QString &pluginSpec)
+bool MoyuSystemHelper::setActiveMaliitPlugin(const QString &)
 {
-    const QString configBase = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    const QString dropInDir = configBase + QStringLiteral("/systemd/user/maliit-server.service.d");
-    const QString dropInFile = dropInDir + QStringLiteral("/ubports-moyu.conf");
-
-    const QByteArray clickDirEnv = qgetenv("MOYU_CLICK_DIR");
-    const bool enablingMoyu = pluginSpec.contains(QStringLiteral("libubports-moyu-plugin.so"));
-
-    if (enablingMoyu && !clickDirEnv.isEmpty()) {
-        const QString clickDir = QString::fromUtf8(clickDirEnv);
-        QDir().mkpath(dropInDir);
-        QFile f(dropInFile);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-            QTextStream out(&f);
-            out << "[Service]\n";
-            out << "Environment=MALIIT_SERVER_PLUGINS_DIR=" << clickDir
-                << "/lib/maliit/plugins:/usr/lib/aarch64-linux-gnu/maliit/plugins\n";
-            out << "Environment=QML2_IMPORT_PATH=" << clickDir << "/lib/qml\n";
-            out << "Environment=LD_LIBRARY_PATH=" << clickDir << "/lib\n";
-            out << "Environment=MOYU_CLICK_DIR=" << clickDir << "\n";
-            out << "Environment=MOYU_RIME_DATA_DIR=" << clickDir << "/share/rime\n";
-            out << "Environment=MOYU_TWEMOJI_DIR=" << clickDir << "/share/twemoji/72x72\n";
-            out << "Environment=MOYU_RIME_BIN=" << clickDir << "/bin/ubports-moyu-rime\n";
-            f.close();
-        }
-    } else if (!enablingMoyu) {
-        QFile::remove(dropInFile);
-    }
-
-    QSettings settings(maliitConfPath(), QSettings::IniFormat);
-    settings.beginGroup(QStringLiteral("maliit"));
-    settings.setValue(QStringLiteral("onscreen/enabled"), pluginSpec);
-    settings.setValue(QStringLiteral("onscreen/active"), pluginSpec);
-    settings.endGroup();
-    settings.sync();
-
-    QProcess::startDetached(QStringLiteral("/bin/sh"),
-                            QStringList() << QStringLiteral("-c")
-                                          << QStringLiteral("systemctl --user daemon-reload && systemctl --user restart maliit-server.service"));
-    emit moyuActiveChanged();
     return true;
 }
 
 bool MoyuSystemHelper::enableMoyuKeyboard()
 {
-    return setActiveMaliitPlugin(QStringLiteral("libubports-moyu-plugin.so:moyu"));
+    const QByteArray clickDirEnv = qgetenv("MOYU_CLICK_DIR");
+    if (!clickDirEnv.isEmpty()) {
+        const QString clickDir = QString::fromUtf8(clickDirEnv);
+        // 1. Install user-level D-Bus service file (no root needed)
+        const QString dbusDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+                                + QStringLiteral("/dbus-1/services");
+        QDir().mkpath(dbusDir);
+        QFile svc(dbusDir + QStringLiteral("/xyz.birdzhang.moyu.Rime.service"));
+        if (svc.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            QTextStream out(&svc);
+            out << "[D-BUS Service]\n";
+            out << "Name=xyz.birdzhang.moyu.Rime\n";
+            out << "Exec=" << clickDir << "/rime-daemon.sh\n";
+            svc.close();
+        }
+        // 2. Register Click plugin path with lomiri-keyboard via gsettings
+        const QString pluginPath = clickDir + QStringLiteral("/lib/lomiri-keyboard/plugins/");
+        const QString pathsArg = QStringLiteral("['/custom/share/maliit/plugins/com/ubuntu/lib/', '%1']")
+                                     .arg(pluginPath);
+        QProcess::execute(QStringLiteral("gsettings"),
+                          {QStringLiteral("set"),
+                           QStringLiteral("com.lomiri.keyboard.maliit"),
+                           QStringLiteral("plugin-paths"),
+                           pathsArg});
+    }
+
+    // 3. Add zh-moyu to enabled-languages and set active-language
+    QString enabled = runCapture(QStringLiteral("gsettings"),
+                                 {QStringLiteral("get"),
+                                  QStringLiteral("com.lomiri.keyboard.maliit"),
+                                  QStringLiteral("enabled-languages")});
+    if (!enabled.contains(QStringLiteral("'zh-moyu'"))) {
+        if (enabled.endsWith(QLatin1Char(']'))) {
+            enabled.chop(1);
+            if (enabled.length() > 1) {
+                enabled += QStringLiteral(", ");
+            }
+            enabled += QStringLiteral("'zh-moyu']");
+        } else {
+            enabled = QStringLiteral("['en', 'emoji', 'zh-moyu']");
+        }
+        QProcess::execute(QStringLiteral("gsettings"),
+                          {QStringLiteral("set"),
+                           QStringLiteral("com.lomiri.keyboard.maliit"),
+                           QStringLiteral("enabled-languages"),
+                           enabled});
+    }
+    QProcess::execute(QStringLiteral("gsettings"),
+                      {QStringLiteral("set"),
+                       QStringLiteral("com.lomiri.keyboard.maliit"),
+                       QStringLiteral("auto-completion"),
+                       QStringLiteral("true")});
+    QProcess::execute(QStringLiteral("gsettings"),
+                      {QStringLiteral("set"),
+                       QStringLiteral("com.lomiri.keyboard.maliit"),
+                       QStringLiteral("active-language"),
+                       QStringLiteral("zh-moyu")});
+
+    QProcess::startDetached(QStringLiteral("systemctl"),
+                            {QStringLiteral("--user"),
+                             QStringLiteral("restart"),
+                             QStringLiteral("maliit-server.service")});
+    emit moyuActiveChanged();
+    return true;
 }
 
 bool MoyuSystemHelper::enableSystemKeyboard()
 {
-    return setActiveMaliitPlugin(QStringLiteral("liblomiri-keyboard-plugin.so:en"));
+    QString enabled = runCapture(QStringLiteral("gsettings"),
+                                 {QStringLiteral("get"),
+                                  QStringLiteral("com.lomiri.keyboard.maliit"),
+                                  QStringLiteral("enabled-languages")});
+    enabled.replace(QStringLiteral(", 'zh-moyu'"), QString());
+    enabled.replace(QStringLiteral("'zh-moyu', "), QString());
+    enabled.replace(QStringLiteral("'zh-moyu'"), QString());
+    if (enabled.isEmpty() || enabled == QStringLiteral("[]")) {
+        enabled = QStringLiteral("['en', 'emoji', 'zh-hans']");
+    }
+    QProcess::execute(QStringLiteral("gsettings"),
+                      {QStringLiteral("set"),
+                       QStringLiteral("com.lomiri.keyboard.maliit"),
+                       QStringLiteral("enabled-languages"),
+                       enabled});
+    QProcess::execute(QStringLiteral("gsettings"),
+                      {QStringLiteral("set"),
+                       QStringLiteral("com.lomiri.keyboard.maliit"),
+                       QStringLiteral("active-language"),
+                       QStringLiteral("en")});
+    QProcess::execute(QStringLiteral("gsettings"),
+                      {QStringLiteral("set"),
+                       QStringLiteral("com.lomiri.keyboard.maliit"),
+                       QStringLiteral("plugin-paths"),
+                       QStringLiteral("['/custom/share/maliit/plugins/com/ubuntu/lib/']")});
+
+    const QString svcPath = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+                            + QStringLiteral("/dbus-1/services/xyz.birdzhang.moyu.Rime.service");
+    QFile::remove(svcPath);
+
+    QProcess::startDetached(QStringLiteral("systemctl"),
+                            {QStringLiteral("--user"),
+                             QStringLiteral("restart"),
+                             QStringLiteral("maliit-server.service")});
+    emit moyuActiveChanged();
+    return true;
 }
 
 void MoyuSystemHelper::refreshStatus()
